@@ -56,6 +56,20 @@ Connect Perplexity from the TUI with `/connect`, or set `PERPLEXITY_API_KEY` bef
 $ PERPLEXITY_API_KEY=your-key opencode
 ```
 
+To opt into [Fast Search](https://docs.perplexity.ai/docs/search/fast-search), set the provider's search type. Standard Search remains the default.
+
+```jsonc title="opencode.jsonc"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "websearch": {
+    "provider": "perplexity",
+    "perplexity": {
+      "search_type": "fast",
+    },
+  },
+}
+```
+
 While a key is connected, random selection can pick Perplexity. Perplexity bills each successful search to the connected key.
 
 ## Selection

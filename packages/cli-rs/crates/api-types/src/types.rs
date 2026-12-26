@@ -14288,9 +14288,24 @@ impl ConfigEntryDocumentInfoReferencesValue {
     }
 }
 
+literal_enum! {
+ConfigEntryDocumentInfoWebsearchObjectPerplexitySearchType {
+    Web => "web",
+    Fast => "fast",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ConfigEntryDocumentInfoWebsearchObjectPerplexity {
+    #[serde(default, deserialize_with = "crate::de::double_option", skip_serializing_if = "Option::is_none")]
+    pub search_type: Option<Option<ConfigEntryDocumentInfoWebsearchObjectPerplexitySearchType>>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct ConfigEntryDocumentInfoWebsearchObject {
     pub provider: String,
+    #[serde(default, deserialize_with = "crate::de::double_option", skip_serializing_if = "Option::is_none")]
+    pub perplexity: Option<Option<ConfigEntryDocumentInfoWebsearchObjectPerplexity>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

@@ -1,8 +1,9 @@
 export * as WebSearchPerplexity from "./perplexity.js"
 
-import { Effect, Schema } from "effect"
+import { Effect, Option, Schema } from "effect"
 import { HttpClient, HttpClientResponse } from "effect/http"
 import { App } from "../../app.js"
+import { Config } from "../../config.js"
 import { WebSearchMcp } from "./mcp.js"
 import { WebSearchProvider } from "./provider.js"
 
@@ -26,9 +27,13 @@ export const Plugin = WebSearchProvider.definePlugin({
   requiresKey: true,
   execute: (input, credential, http, ctx) =>
     Effect.gen(function* () {
+      const config = yield* Effect.serviceOption(Config.Service)
+      const entries = Option.isSome(config) ? yield* config.value.entries() : []
+      const selection = Config.latest(entries, "websearch")
+      const searchType = selection ? selection.perplexity?.search_type : undefined
       const request = WebSearchMcp.postJson(
         endpoint,
-        { query: input.query, max_results: 8 },
+        { query: input.query, max_results: 8, ...(searchType ? { search_type: searchType } : {}) },
         {
           "User-Agent": App.useragent(ctx.app),
           "X-Pplx-Integration": `opencode/${ctx.app.version}`,

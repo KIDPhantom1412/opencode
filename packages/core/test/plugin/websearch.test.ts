@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect } from "bun:test"
 import { Effect, Schema } from "effect"
 import { Bus } from "@opencode/core/bus"
+import { Config } from "@opencode/core/config"
 import { Credential } from "@opencode/core/credential"
 import { Integration } from "@opencode/core/integration"
 import { WebSearch } from "@opencode/core/websearch"
@@ -11,6 +12,8 @@ import { WebSearchParallel } from "@opencode/core/plugin/websearch/parallel"
 import { WebSearchPerplexity } from "@opencode/core/plugin/websearch/perplexity"
 import { WebSearchTavily } from "@opencode/core/plugin/websearch/tavily"
 import { WebSearchTinyFish } from "@opencode/core/plugin/websearch/tinyfish"
+import { Document, Info } from "@opencode/schema/config"
+import { ConfigWebSearch } from "@opencode/schema/config/websearch"
 import { withEnv } from "../fixture/env"
 import { eventually } from "../lib/eventually"
 import { host, integrationHost, webSearchHost } from "./host"
@@ -388,11 +391,8 @@ describe("built-in web search providers", () => {
         expect(requests[0]).toMatchObject({
           url: WebSearchPerplexity.endpoint,
           headers: { authorization: "Bearer perplexity-secret", "x-pplx-integration": "opencode/test" },
-          body: {
-            query: "effect typescript",
-            max_results: 8,
-          },
         })
+        expect(requests[0]?.body).toEqual({ query: "effect typescript", max_results: 8 })
         expect(JSON.stringify(output)).not.toContain("perplexity-secret")
 
         const active = yield* integrations.connection.active(Integration.ID.make("perplexity"))
@@ -443,12 +443,50 @@ describe("built-in web search providers", () => {
         expect(requests[0]).toMatchObject({
           url: WebSearchPerplexity.endpoint,
           headers: { authorization: "Bearer perplexity-env-secret", "x-pplx-integration": "opencode/test" },
-          body: {
-            query: "effect typescript",
-            max_results: 8,
-          },
         })
+        expect(requests[0]?.body).toEqual({ query: "effect typescript", max_results: 8 })
       }),
+    ),
+  )
+
+  it.effect("sends Fast Search when configured on the Perplexity provider", () =>
+    withEnv({ PERPLEXITY_API_KEY: "perplexity-env-secret" }, () =>
+      Effect.gen(function* () {
+        resetWebSearchFixture(JSON.stringify({ id: "search_fast", results: [] }))
+        const integrations = yield* Integration.Service
+        const websearch = yield* WebSearch.Service
+        yield* WebSearchPerplexity.Plugin.effect(
+          host({ integration: integrationHost(integrations), websearch: webSearchHost(websearch) }),
+        )
+
+        yield* websearch.query({
+          query: "effect typescript",
+          providerID: WebSearch.ID.make("perplexity"),
+        })
+        expect(requests[0]).toMatchObject({
+          url: WebSearchPerplexity.endpoint,
+          headers: { authorization: "Bearer perplexity-env-secret", "x-pplx-integration": "opencode/test" },
+        })
+        expect(requests[0]?.body).toEqual({
+          query: "effect typescript",
+          max_results: 8,
+          search_type: "fast",
+        })
+      }).pipe(
+        Effect.provide(
+          Config.testLayer([
+            new Document({
+              type: "document",
+              info: new Info({
+                websearch: new ConfigWebSearch.Info({
+                  provider: WebSearch.ID.make("perplexity"),
+                  perplexity: new ConfigWebSearch.Perplexity({ search_type: "fast" }),
+                }),
+              }),
+            }),
+          ]),
+        ),
+      ),
     ),
   )
 

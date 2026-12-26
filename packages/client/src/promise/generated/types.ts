@@ -3075,7 +3075,9 @@ export type ConfigEntry =
             | { repository: string; branch?: string; description?: string; hidden?: boolean }
             | { path: string; description?: string; hidden?: boolean }
         }
-        websearch?: false | { provider: "random" | WebSearchID }
+        websearch?:
+          | false
+          | { provider: "random" | WebSearchID; perplexity?: { search_type?: "web" | "fast" | null } | null }
         plugins?: Array<string | { package: string; options?: { [x: string]: JsonValue } }>
         worktree?: ConfigWorktree
         warming?: boolean | { prompt?: string; interval?: "auto" | (string & {}); duration?: string }
